@@ -4,6 +4,12 @@
 #include <string.h>
 #include <fcntl.h>
 
+#define MAX_TOKENS 128
+#define MAX_TOKEN_LEN 1024
+
+char tokens[MAX_TOKENS][MAX_TOKEN_LEN];
+int num_tokens = 0;
+
 void print_prompt() {
     char cwd[1024];
     if (getcwd(cwd, sizeof(cwd)) == NULL) { //fills buffer with the current directory path, returns NULL on error
@@ -21,6 +27,51 @@ void print_prompt() {
     }
 
     fflush(stdout);
+}
+
+int tokenize(char *line, char tokens[][MAX_TOKEN_LEN]) {
+    int num_tokens = 0;
+    int i = 0;  // index into line
+
+    while (line[i] != '\0') {
+        // skip whitespace
+        while (line[i] == ' ' || line[i] == '\t') {
+            i++;
+        }
+
+        if (line[i] == '\0') {
+            break;  // reached end after skipping whitespace
+        }
+
+        // TODO: handle special tokens <, >, >>, |
+        if (line[i] == '<' || line[i] == '>' || line[i] == '|') {
+    if (line[i] == '>' && line[i+1] == '>') {
+        // it's ">>" — a 2-character token
+        strcpy(tokens[num_tokens], ">>");
+        i += 2;
+    } else {
+        // it's "<", ">", or "|" — a 1-character token
+        tokens[num_tokens][0] = line[i];
+        tokens[num_tokens][1] = '\0';
+        i += 1;
+    }
+    num_tokens++;
+    continue;  // skip the word-handling code below
+}
+        // TODO: handle regular word tokens
+        int start = i;
+        while (line[i] != '\0' && line[i] != ' ' && line[i] != '\t' 
+       && line[i] != '<' && line[i] != '>' && line[i] != '|') {
+    i++;
+    }
+        int len = i - start;
+        strncpy(tokens[num_tokens], line + start, len);
+        tokens[num_tokens][len] = '\0';
+        num_tokens++;
+
+    }
+
+    return num_tokens;  // caller will know how many tokens were found
 }
 
 int main(int argc, char *argv[]){
@@ -53,11 +104,17 @@ int main(int argc, char *argv[]){
             //end of file
             break;
         } if(c == '\n'){ //checks if the character we read is a newline
-            buf[pos] = '\0'; //at whatever position we're currently at in the buffer, mark the end of the string here
-            printf("Got command: %s\n", buf);
-            pos = 0;
-            need_prompt = 1;   // command finished — due for a new prompt next time
+            buf[pos] = '\0';
 
+            char tokens[MAX_TOKENS][MAX_TOKEN_LEN];
+            int num_tokens = tokenize(buf, tokens);
+
+            for (int j = 0; j < num_tokens; j++) {
+                printf("Token %d: [%s]\n", j, tokens[j]);
+            }
+
+            pos = 0;
+            need_prompt = 1;
         } else {
             buf[pos++] = c;
         }
