@@ -4,6 +4,25 @@
 #include <string.h>
 #include <fcntl.h>
 
+void print_prompt() {
+    char cwd[1024];
+    if (getcwd(cwd, sizeof(cwd)) == NULL) { //fills buffer with the current directory path, returns NULL on error
+        perror("getcwd");
+        return;
+    }
+
+    char *home = getenv("HOME"); //returns a pointer to the string value of the HOME environment variable
+
+    if (home != NULL && strncmp(cwd, home, strlen(home)) == 0) {
+        // cwd starts with home directory
+        printf("~%s$ ", cwd + strlen(home)); //cwd + strlen(home) is pointer arithmetic — it moves the starting point of the string forward by however many characters are in home, effectively giving you "everything in cwd after the home-directory prefix."
+    } else {
+        printf("%s$ ", cwd);
+    }
+
+    fflush(stdout);
+}
+
 int main(int argc, char *argv[]){
     int fd = STDIN_FILENO; //deafult, read from stdin
     if(argc > 1){
@@ -24,8 +43,7 @@ int main(int argc, char *argv[]){
 
     while (1){
         if (interactive && need_prompt) {
-        printf("$ ");   // prompt — later this becomes the cwd-based prompt
-        fflush(stdout); //to make sure prompt appears 
+        print_prompt();
         need_prompt = 0;   // don't print again until this command is done
 
     }
@@ -50,3 +68,4 @@ int main(int argc, char *argv[]){
     }
     return 0; //program exited successfully
 }
+
